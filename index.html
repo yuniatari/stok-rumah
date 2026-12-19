@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stok Rumah</title>
+<meta name="description" content="Aplikasi pencatat stok barang rumah tangga: makanan, sabun dan kebersihan, serta keperluan anak seperti susu, air, sabun mandi anak dan skincare anak. Pengguna menambah barang dan kategori sendiri, mencatat barang masuk dan keluar dengan tombol plus dan minus, melihat riwayat, dan daftar belanja otomatis untuk stok yang menipis. Tampilan kartu berwarna biru dan kuning, mirip aplikasi inventaris atau pantry tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2152ff">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stok Rumah">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fb,#0f1424);--card:light-dark(#fff,#19203a);--ink:light-dark(#141a2e,#eef1fa);--mute:light-dark(#5b6480,#a3abc6);
+--blue:#2152ff;--blue2:light-dark(#e3e9ff,#24305c);--sun:#ffc933;--red:light-dark(#d4372c,#ff7a70);--redbg:light-dark(#fde8e6,#3d1f22);--ok:light-dark(#1d7a4c,#6fd6a2);--line:light-dark(#e2e6f0,#2b3355)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;width:100%}
+header{background:var(--blue);color:#fff;padding:28px 16px 84px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:8px 0 0;opacity:.85;max-width:60ch}
+.primary{background:var(--sun);color:#141a2e}
+.ghost{background:var(--blue2);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:-60px auto 0;max-width:1240px;padding:0 16px}
+.stat{background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:0 6px 20px #0b145012}
+.stat b{display:block;font-size:34px;line-height:1.1;font-weight:800}
+.stat span{color:var(--mute);font-size:14px}
+.stat.warn b{color:var(--red)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+nav.tabs{display:flex;gap:8px;overflow-x:auto;padding:20px 0 4px;scrollbar-width:none}
+nav.tabs button{flex:none;background:var(--card);border:1.5px solid var(--line)}
+nav.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.bar input{flex:1 1 220px}
+.bar select{flex:0 1 200px;width:auto}
+.views{display:flex;gap:4px;background:var(--card);border-radius:14px;padding:4px;border:1.5px solid var(--line);margin-top:20px;width:max-content;max-width:100%;overflow-x:auto}
+.views button{background:none;flex:none;padding:0 12px}
+.views button[aria-pressed=true]{background:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:8px 0 40px}
+.item{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px;border:1.5px solid transparent}
+.item.low{border-color:var(--red)}
+.item h3{margin:0;font-size:18px;line-height:1.25}
+.meta{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.chip{background:var(--blue2);color:var(--ink);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.low .flag{background:var(--redbg);color:var(--red)}
+.qty{display:flex;align-items:center;gap:8px}
+.qty b{font-size:36px;font-weight:800;line-height:1}
+.qty small{color:var(--mute)}
+.meter{height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.low .meter i{background:var(--red)}
+.acts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.acts .out{background:var(--redbg);color:var(--red)}
+.acts .in{background:var(--blue2);color:var(--ink)}
+.acts .edit{background:none;border:1.5px solid var(--line);padding:0 12px}
+.empty{background:var(--card);border-radius:18px;padding:32px;text-align:center;color:var(--mute);margin:8px 0 40px}
+.list{background:var(--card);border-radius:18px;margin:8px 0 40px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:0}
+.row .n{flex:1 1 180px;font-weight:600}
+.row .s{color:var(--mute);font-size:14px}
+.tag{font-weight:800;border-radius:8px;padding:2px 8px;font-size:14px}
+.tag.in{background:var(--blue2)}.tag.out{background:var(--redbg);color:var(--red)}
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 24px))}
+dialog::backdrop{background:#0b1430a0}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:24px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.danger{background:none;color:var(--red);margin-right:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 24px)}
+.toast.on{opacity:1}
+.install{background:var(--sun);color:#141a2e;border-radius:18px;padding:16px 18px;margin-top:20px;display:grid;gap:6px}.install b{font-size:18px}.install ol{margin:0;padding-left:20px}
+.note{font-size:13px;color:var(--mute);margin:-24px 0 32px}
+.shopcopy{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div>
+      <h1>Stok Rumah</h1>
+      <p>Catat barang masuk dan keluar: makanan, sabun, keperluan anak, dan apa saja yang Anda tambahkan.</p>
+    </div>
+    <button class="primary" id="addBtn">+ Tambah barang</button>
+  </div>
+</header>
+<section class="stats" id="stats"></section>
+<main class="wrap">
+  <div class="install" id="install" hidden>
+    <b>Pasang dulu ke layar utama</b>
+    <span>Anda sedang membuka Stok Rumah di Safari. Di iPhone, data yang diisi di Safari <strong>terpisah</strong> dari aplikasi di layar utama. Pasang dulu, lalu selalu buka dari ikonnya:</span>
+    <ol><li>Ketuk tombol Bagikan (kotak dengan panah ke atas) di Safari.</li><li>Pilih “Tambah ke Layar Utama”, lalu “Tambah”.</li><li>Tutup Safari dan buka Stok Rumah dari ikonnya. Setelah itu aplikasi bisa dipakai tanpa internet.</li></ol>
+  </div>
+  <div class="views" role="group" aria-label="Tampilan">
+    <button id="vStok" aria-pressed="true">Stok</button>
+    <button id="vBelanja" aria-pressed="false">Belanja</button>
+    <button id="vRiwayat" aria-pressed="false">Riwayat</button>
+    <button id="vCadang" aria-pressed="false">Cadangan</button>
+  </div>
+  <div id="pStok">
+    <nav class="tabs" id="tabs" aria-label="Kategori"></nav>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Cari barang…" aria-label="Cari barang">
+      <select id="sort" aria-label="Urutkan">
+        <option value="low">Stok menipis dulu</option>
+        <option value="name">Nama A–Z</option>
+        <option value="qty">Jumlah terbanyak</option>
+      </select>
+    </div>
+    <div id="items" class="grid"></div>
+  </div>
+  <div id="pBelanja" hidden>
+    <div class="shopcopy"><p class="s" style="margin:0;color:var(--mute)">Barang yang jumlahnya sudah di bawah batas minimum.</p><button class="ghost" id="copyShop">Salin daftar</button></div>
+    <div id="shop" class="list"></div>
+  </div>
+  <div id="pRiwayat" hidden>
+    <div class="bar"><select id="logCat" aria-label="Filter riwayat"></select></div>
+    <div id="log" class="list"></div>
+  </div>
+  <div id="pCadang" hidden>
+    <div class="list" style="padding:18px;display:grid;gap:12px">
+      <p style="margin:0">Data tersimpan di HP ini saja dan tidak butuh internet. Simpan file cadangan sesekali, supaya data tidak hilang kalau HP diganti atau data browser dihapus. File yang sama bisa dibuka di HP lain untuk memindahkan data.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" id="bExport">Simpan file cadangan</button>
+        <button class="ghost" id="bImport">Pulihkan dari file</button>
+        <input type="file" id="fileIn" accept=".json,application/json" hidden>
+      </div>
+      <p class="s" style="margin:0;color:var(--mute)" id="lastBackup"></p>
+    </div>
+  </div>
+  <p class="note" id="status">Memuat data…</p>
+</main>
+
+<dialog id="dlg">
+  <form id="f" method="dialog">
+    <h2 id="dTitle">Tambah barang</h2>
+    <label>Nama barang<input id="fName" required placeholder="mis. Susu formula 800 g"></label>
+    <label>Kategori<input id="fCat" list="catList" required placeholder="Pilih atau ketik kategori baru"></label>
+    <datalist id="catList"></datalist>
+    <div class="two">
+      <label>Jumlah sekarang<input id="fQty" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label>Satuan<input id="fUnit" list="unitList" placeholder="pcs, kotak, botol…" value="pcs"></label>
+    </div>
+    <datalist id="unitList"><option value="pcs"><option value="botol"><option value="kotak"><option value="bungkus"><option value="kaleng"><option value="galon"><option value="kg"><option value="liter"><option value="pak"><option value="sachet"><option value="tube"></datalist>
+    <label>Batas minimum (masuk daftar belanja bila kurang dari ini)<input id="fMin" type="number" min="0" step="any" value="1" inputmode="decimal"></label>
+    <div class="dfoot">
+      <button type="button" class="danger" id="fDel" hidden>Hapus</button>
+      <button type="button" class="ghost" id="fCancel">Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="mv">
+  <form id="mf" method="dialog">
+    <h2 id="mTitle">Barang keluar</h2>
+    <p id="mSub" style="margin:0;color:var(--mute)"></p>
+    <label>Jumlah<input id="mN" type="number" min="0.01" step="any" value="1" inputmode="decimal" required></label>
+    <label>Catatan (opsional)<input id="mNote" placeholder="mis. beli di pasar, dipakai mandi adik"></label>
+    <div class="dfoot">
+      <button type="button" class="ghost" id="mCancel">Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const DEFAULT_CATS=['Makanan & minuman','Sabun & kebersihan','Keperluan anak','Lainnya'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{n=Number(n)||0;return Number.isInteger(n)?String(n):n.toLocaleString('id-ID',{maximumFractionDigits:2})};
+let items={},logs=[],cat='Semua',view='stok',editing=null,moving=null;
+const LS='stokRumah.v1';
+
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({items,logs:logs.slice(0,2000)}))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){items=d.items||{};logs=d.logs||[]}}catch(e){}}
+
+function cats(){const s=new Set(DEFAULT_CATS);Object.values(items).forEach(i=>i.cat&&s.add(i.cat));return[...s]}
+const isLow=i=>Number(i.qty)<Number(i.min||0)||(Number(i.min||0)===0&&Number(i.qty)<=0);
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+function renderStats(){
+  const all=Object.values(items),low=all.filter(isLow).length;
+  const today=new Date();today.setHours(0,0,0,0);
+  let inN=0,outN=0;logs.forEach(l=>{if(l.at>=today.getTime()){l.type==='in'?inN++:outN++}});
+  $('stats').innerHTML=[[all.length,'Jenis barang'],[low,'Perlu dibeli',low?'warn':''],[inN,'Masuk hari ini'],[outN,'Keluar hari ini']]
+    .map(([n,l,c])=>`<div class="stat ${c||''}"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+function renderTabs(){
+  const cs=['Semua',...cats()];if(!cs.includes(cat))cat='Semua';
+  $('tabs').innerHTML=cs.map(c=>{const n=c==='Semua'?Object.keys(items).length:Object.values(items).filter(i=>i.cat===c).length;
+    return `<button data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)} · ${n}</button>`}).join('');
+  $('catList').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
+  const lc=$('logCat'),v=lc.value||'Semua';
+  lc.innerHTML=['Semua',...cats()].map(c=>`<option ${c===v?'selected':''} value="${esc(c)}">${c==='Semua'?'Semua kategori':esc(c)}</option>`).join('');
+}
+function renderItems(){
+  const q=$('q').value.trim().toLowerCase(),s=$('sort').value;
+  let arr=Object.entries(items).filter(([,i])=>(cat==='Semua'||i.cat===cat)&&(!q||i.name.toLowerCase().includes(q)));
+  arr.sort(([,a],[,b])=>s==='name'?a.name.localeCompare(b.name,'id'):s==='qty'?b.qty-a.qty:(isLow(b)-isLow(a))||(a.qty/(a.min||1))-(b.qty/(b.min||1))||a.name.localeCompare(b.name,'id'));
+  if(!arr.length){$('items').innerHTML=`<div class="empty" style="grid-column:1/-1">${Object.keys(items).length?'Tidak ada barang yang cocok.':'Belum ada barang. Tekan “+ Tambah barang” untuk mulai.'}</div>`;return}
+  $('items').innerHTML=arr.map(([id,i])=>{const low=isLow(i),pct=Math.min(100,i.min>0?i.qty/(i.min*2)*100:i.qty>0?100:0);
+    return `<article class="item ${low?'low':''}">
+      <div class="meta"><span class="chip">${esc(i.cat)}</span>${low?'<span class="chip flag">Perlu beli</span>':''}</div>
+      <h3>${esc(i.name)}</h3>
+      <div class="qty"><b>${fmt(i.qty)}</b><small>${esc(i.unit||'')} · min ${fmt(i.min)}</small></div>
+      <div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="acts">
+        <button class="out" data-a="out" data-id="${esc(id)}" aria-label="Keluar ${esc(i.name)}">− Keluar</button>
+        <button class="in" data-a="in" data-id="${esc(id)}" aria-label="Masuk ${esc(i.name)}">+ Masuk</button>
+        <button class="edit" data-a="edit" data-id="${esc(id)}" aria-label="Ubah ${esc(i.name)}">Ubah</button>
+      </div></article>`}).join('');
+}
+function shopRows(){return Object.values(items).filter(isLow).sort((a,b)=>a.cat.localeCompare(b.cat,'id')||a.name.localeCompare(b.name,'id'))}
+function renderShop(){
+  const r=shopRows();
+  $('shop').innerHTML=r.length?r.map(i=>`<div class="row"><span class="n">${esc(i.name)}</span><span class="s">${esc(i.cat)}</span><span class="s">sisa ${fmt(i.qty)} ${esc(i.unit||'')} · beli ±${fmt(Math.max(1,i.min*2-i.qty))}</span></div>`).join('')
+    :'<div class="row"><span class="n">Semua stok aman.</span></div>';
+}
+function renderLog(){
+  const c=$('logCat').value||'Semua';
+  const r=logs.filter(l=>c==='Semua'||l.cat===c).slice(0,200);
+  $('log').innerHTML=r.length?r.map(l=>{const d=new Date(l.at);
+    return `<div class="row"><span class="tag ${l.type}">${l.type==='in'?'+':'−'}${fmt(l.n)}</span><span class="n">${esc(l.name)}${l.note?` <span class="s">· ${esc(l.note)}</span>`:''}</span><span class="s">${d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')
+    :'<div class="row"><span class="n">Belum ada catatan keluar-masuk.</span></div>';
+}
+function render(){renderStats();renderTabs();renderItems();renderShop();renderLog()}
+
+function setView(v){view=v;[['stok','vStok','pStok'],['belanja','vBelanja','pBelanja'],['riwayat','vRiwayat','pRiwayat'],['cadang','vCadang','pCadang']].forEach(([k,b,p])=>{$(b).setAttribute('aria-pressed',k===v);$(p).hidden=k!==v})}
+$('vStok').onclick=()=>setView('stok');$('vBelanja').onclick=()=>setView('belanja');$('vRiwayat').onclick=()=>setView('riwayat');$('vCadang').onclick=()=>setView('cadang');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.cat;renderTabs();renderItems()}};
+$('q').oninput=renderItems;$('sort').onchange=renderItems;$('logCat').onchange=renderLog;
+
+// --- storage ---
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function putItem(){saveLocal()}
+function putLog(l){logs.unshift(l);saveLocal()}
+
+// --- item dialog ---
+function openItem(id){
+  editing=id||null;const i=id?items[id]:{name:'',cat:cat!=='Semua'?cat:'',qty:0,unit:'pcs',min:1};
+  $('dTitle').textContent=id?'Ubah barang':'Tambah barang';
+  $('fName').value=i.name;$('fCat').value=i.cat;$('fQty').value=i.qty;$('fUnit').value=i.unit;$('fMin').value=i.min;
+  $('fDel').hidden=!id;$('dlg').showModal();$('fName').focus();
+}
+$('addBtn').onclick=()=>openItem();
+$('fCancel').onclick=()=>$('dlg').close();
+$('f').onsubmit=e=>{e.preventDefault();
+  const id=editing||uid(),old=items[id];
+  const it={name:$('fName').value.trim(),cat:$('fCat').value.trim()||'Lainnya',qty:Math.max(0,Number($('fQty').value)||0),unit:$('fUnit').value.trim(),min:Math.max(0,Number($('fMin').value)||0),updated:Date.now()};
+  if(!it.name)return;
+  items[id]=it;
+  const diff=it.qty-(old?Number(old.qty):0);
+  if(diff)putLog({id:uid(),item:id,name:it.name,cat:it.cat,type:diff>0?'in':'out',n:Math.abs(diff),note:old?'koreksi jumlah':'stok awal',at:Date.now()});
+  putItem(id);$('dlg').close();render();toast('Tersimpan');
+};
+$('fDel').onclick=()=>{
+  const b=$('fDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Yakin hapus?';setTimeout(()=>{b.dataset.sure='';b.textContent='Hapus'},3000);return}
+  b.dataset.sure='';b.textContent='Hapus';const n=items[editing].name;delete items[editing];putItem(editing);$('dlg').close();render();toast(n+' dihapus');
+};
+
+// --- in/out dialog ---
+$('items').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id;
+  if(b.dataset.a==='edit')return openItem(id);
+  moving={id,type:b.dataset.a};const i=items[id];
+  $('mTitle').textContent=(b.dataset.a==='in'?'Barang masuk: ':'Barang keluar: ')+i.name;
+  $('mSub').textContent=`Stok sekarang ${fmt(i.qty)} ${i.unit||''}`;
+  $('mN').value=1;$('mNote').value='';$('mv').showModal();$('mN').select();
+};
+$('mCancel').onclick=()=>$('mv').close();
+$('mf').onsubmit=e=>{e.preventDefault();
+  const {id,type}=moving,i=items[id];let n=Number($('mN').value);if(!(n>0))return;
+  if(type==='out'&&n>i.qty){n=i.qty;if(!n){toast('Stok sudah habis');return}}
+  i.qty=Math.round((Number(i.qty)+(type==='in'?n:-n))*100)/100;i.updated=Date.now();
+  putLog({id:uid(),item:id,name:i.name,cat:i.cat,type,n,note:$('mNote').value.trim(),at:Date.now()});
+  putItem(id);$('mv').close();render();toast(`${type==='in'?'+':'−'}${fmt(n)} ${i.name}`);
+};
+
+$('copyShop').onclick=async()=>{
+  const t='Daftar belanja:\n'+shopRows().map(i=>`- ${i.name} (sisa ${fmt(i.qty)} ${i.unit||''})`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Daftar disalin')}catch(e){toast('Tidak bisa menyalin di sini')}
+};
+
+addEventListener('claude:export',e=>e.detail.setRows('#items',Object.values(items).map(i=>({Barang:i.name,Kategori:i.cat,Jumlah:fmt(i.qty),Satuan:i.unit||'',Minimum:fmt(i.min),Status:isLow(i)?'Perlu beli':'Aman'}))));
+
+// --- cadangan ---
+function showBackup(){let t='';try{t=localStorage.getItem(LS+'.backup')||''}catch(e){}
+  $('lastBackup').textContent=t?'Cadangan terakhir: '+new Date(+t).toLocaleString('id-ID'):'Belum pernah membuat cadangan.'}
+$('bExport').onclick=async()=>{
+  const d=new Date(),name=`stok-rumah-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const blob=new Blob([JSON.stringify({app:'stok-rumah',v:1,saved:Date.now(),items,logs},null,1)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Cadangan Stok Rumah'})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    try{localStorage.setItem(LS+'.backup',Date.now())}catch(e){}showBackup();toast('Cadangan dibuat')
+  }catch(e){if(e.name!=='AbortError')toast('Gagal membuat cadangan')}
+};
+$('bImport').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='stok-rumah'||typeof d.items!=='object')throw 0;
+    items=d.items||{};logs=Array.isArray(d.logs)?d.logs:[];saveLocal();render();toast(`Dipulihkan: ${Object.keys(items).length} barang`);
+  }catch(err){toast('File bukan cadangan Stok Rumah')}
+};
+
+// --- boot ---
+let first=false;try{first=localStorage.getItem(LS)===null}catch(e){}
+loadLocal();
+if(first){const S=[['Beras 5 kg','Makanan & minuman',1,'karung',1],['Minyak goreng','Makanan & minuman',2,'liter',1],['Telur','Makanan & minuman',6,'butir',10],['Mi instan','Makanan & minuman',8,'bungkus',5],['Sabun mandi','Sabun & kebersihan',3,'batang',2],['Detergen','Sabun & kebersihan',1,'bungkus',1],['Sabun cuci piring','Sabun & kebersihan',0,'botol',1],['Pasta gigi','Sabun & kebersihan',2,'tube',1],['Susu formula anak','Keperluan anak',1,'kotak',2],['Air mineral galon','Keperluan anak',2,'galon',1],['Sabun mandi anak','Keperluan anak',1,'botol',1],['Sampo anak','Keperluan anak',1,'botol',1],['Lotion / skincare anak','Keperluan anak',1,'botol',1],['Popok','Keperluan anak',12,'pcs',20],['Tisu basah','Keperluan anak',2,'pak',1]];
+  S.forEach(([name,cat,qty,unit,min])=>items[uid()]={name,cat,qty,unit,min,updated:Date.now()});saveLocal()}
+render();showBackup();
+let ok=true;try{localStorage.setItem(LS+'.t','1')}catch(e){ok=false}
+$('status').textContent=ok?'Tersimpan di HP ini, bisa dipakai tanpa internet.':'Penyimpanan browser tidak tersedia: data akan hilang saat aplikasi ditutup.';
+if('serviceWorker' in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('install').hidden=false;
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body>
+</html>
