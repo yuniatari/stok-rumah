@@ -1,5 +1,5 @@
 // Menyimpan seluruh aplikasi di HP supaya bisa dibuka tanpa internet.
-const CACHE = 'stok-rumah-v2';
+const CACHE = 'stok-rumah-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './sw.js', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // Salinan bersih (tanpa tanda "redirect") supaya Safari mau memakainya.
