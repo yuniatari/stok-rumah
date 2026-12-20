@@ -519,6 +519,7 @@ addEventListener('pagehide',saveLocal);
   if(!inClaude&&'serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   if(!inClaude&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('install').hidden=false;
+  if(inClaude)$('bExport').hidden=true; // di Claude data sudah tersimpan di akun; pakai "Salin data"
   startCloud();
 })();
 }
